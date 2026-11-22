@@ -163,6 +163,7 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
 .dn{width:70px!important;flex:none;text-align:center;padding:10px 6px!important}
 .locrow .dl{align-self:center;font-size:12px;color:var(--mut);flex:none}
 #helpDlg dt{font-weight:750;margin-top:14px}#helpDlg dd{margin:3px 0 0;color:var(--mut);font-size:14px;line-height:1.45}
+.pk{font-size:12.5px;color:var(--blue);font-weight:650;margin:0 0 6px}.pu{font-size:10.5px;color:var(--mut);text-align:center;margin-top:-2px}
 </style>
 </head>
 <body>
@@ -219,8 +220,11 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
   <input id="date" class="dateIn" inputmode="numeric" placeholder="JJ/MM/AAAA" maxlength="10" autocomplete="off">
   <button class="btn sec" id="btnOcr" style="margin-top:10px"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Lire la date avec l’appareil photo</button>
   <div id="ocrMsg" class="msg" style="display:none"></div>
-  <label class="lbl">Quantité</label>
-  <div class="qrow"><span class="hint" style="margin:0">Nombre d’unités (même date)</span><div class="step"><button id="qMinus">−</button><b id="qVal">1</b><button id="qPlus">+</button></div></div>
+  <label class="lbl">Nombre de paquets (ou de produits)</label>
+  <div class="qrow"><span class="hint" style="margin:0">Combien en ajoutez-vous ?</span><div class="step"><button id="qMinus">−</button><b id="qVal">1</b><button id="qPlus">+</button></div></div>
+  <label class="lbl">Unités dans chaque paquet</label>
+  <div class="qrow"><span class="hint" style="margin:0" id="ppHint">1 = produit seul · ex. 4 pour un pack de 4 yaourts</span><div class="step"><button id="ppMinus">−</button><b id="ppVal">1</b><button id="ppPlus">+</button></div></div>
+  <div class="msg ok" id="ppTotal" style="display:none"></div>
   <button class="btn" id="btnAdd" style="margin-top:18px">Ajouter au stock</button>
  </div>
 </section>
@@ -278,8 +282,9 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
    <div class="status" id="syncState"></div>
    <div class="row"><button class="btn sec g" id="btnSync">Synchroniser</button><button class="btn sec g" id="btnPull">Restaurer depuis Drive</button></div>
   </div>
-  <label class="lbl" style="margin-top:16px">Sauvegarde manuelle (fichier)</label>
-  <div class="row"><button class="btn out g" id="btnBk">Sauvegarder</button><button class="btn out g" id="btnRs">Restaurer</button></div>
+  <label class="lbl" style="margin-top:16px">Fichier de secours (nouvelle copie à chaque fois)</label>
+  <div class="row"><button class="btn out g" id="btnBk">Exporter un fichier</button><button class="btn out g" id="btnRs">Importer un fichier</button></div>
+  <p class="hint">La synchronisation automatique met toujours à jour <b>le même fichier</b> « stock-alimentaire.json » sur votre Drive. « Exporter » crée au contraire une nouvelle copie à chaque fois : à utiliser seulement pour un fichier de secours.</p>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
  </div>
  <div class="card">
@@ -287,7 +292,7 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
   <p class="hint" style="margin:0 0 10px">Définitions des mots utilisés dans l’application : DLC, DDM, catégorie, lot, produit ouvert…</p>
   <button class="btn sec" data-help>Ouvrir l’aide</button>
  </div>
- <p class="hint" style="text-align:center">Gestion des stocks alimentaires · version 4.1</p>
+ <p class="hint" style="text-align:center">Gestion des stocks alimentaires · version 4.2</p>
 </section>
 </main>
 
@@ -313,8 +318,10 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
    <label class="lbl">Type de date</label>
    <select id="sType"><option value="DLC">DLC – consommer jusqu’au</option><option value="DDM">DDM – de préférence avant</option></select>
    <label class="lbl">Date (JJ/MM/AAAA)</label><input id="sDate" class="dateIn" inputmode="numeric" maxlength="10" placeholder="JJ/MM/AAAA">
-   <label class="lbl">Quantité</label>
-   <div class="qrow"><span></span><div class="step"><button id="sMinus">−</button><b id="sQty">1</b><button id="sPlus">+</button></div></div>
+   <label class="lbl">Unités restantes</label>
+   <div class="qrow"><span class="hint" style="margin:0" id="sPackTxt"></span><div class="step"><button id="sMinus">−</button><b id="sQty">1</b><button id="sPlus">+</button></div></div>
+   <label class="lbl">Unités par paquet (1 = produit seul)</label>
+   <input id="sPer" type="number" min="1" max="99" inputmode="numeric" value="1">
   </div>
   <button class="btn" id="sSave">Enregistrer les modifications</button>
   <div class="row" style="margin-top:10px"><button class="btn out g" id="sOne">Retirer 1</button><button class="btn out g" id="sDel" style="color:var(--bad)">Supprimer</button></div>
@@ -341,6 +348,7 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
  <h2 style="margin:0 0 4px;font-size:19px">❓ Aide : les mots utilisés</h2>
  <dl style="margin:0">
   <dt>📦 Produit</dt><dd>Un article de votre stock (un pot de yaourt, un paquet de biscuits). La quantité indique combien d’unités vous en avez.</dd>
+  <dt>📦 Paquet de plusieurs unités</dt><dd>Pour un pack de 4 yaourts ou une boîte de 6 glaces, indiquez « Unités dans chaque paquet ». Le stock compte alors chaque unité : en retirer une (bouton −, ou scan dans Sortie) laisse par exemple « 5 sur 6 » dans le paquet entamé. Les boutons + et − servent à ajouter ou retirer une unité.</dd>
   <dt>🏷️ Catégorie</dt><dd>Le type de produit : Frais, Yaourts, Biscuits, Boissons, Épicerie… Elle sert à chercher et à classer. Elle est proposée automatiquement au scan, mais vous pouvez la corriger sur la fiche du produit : l’application s’en souvient pour la prochaine fois.</dd>
   <dt>📍 Emplacement</dt><dd>L’endroit où le produit est rangé : frigo, congélateur, garde-manger… Vous pouvez en ajouter et changer leur icône dans les réglages.</dd>
   <dt>📅 DLC</dt><dd>Date Limite de Consommation (« à consommer jusqu’au »). Sur les produits très périssables : viande, poisson, plats frais. Après cette date, il ne faut plus les consommer.</dd>
@@ -372,7 +380,7 @@ const p2=n=>String(n).padStart(2,'0');
 const DEF={items:[],days:[30,15,7,3,1,0],hour:'09:00',soon:7,backup:'local',lastBackup:0,alerted:{},known:{},log:[],updated:0,driveUrl:'',driveKey:'',autoSync:true,lastSync:0,
  cats:[{id:'frais',e:'🥗',n:'Frais'},{id:'yaourts',e:'🥛',n:'Yaourts & laitages'},{id:'fromages',e:'🧀',n:'Fromages'},{id:'viandes',e:'🥩',n:'Viandes & poissons'},{id:'traiteur',e:'🍖',n:'Charcuterie & traiteur'},{id:'fruits',e:'🍎',n:'Fruits & légumes'},{id:'surgeles',e:'🧊',n:'Surgelés'},{id:'boissons',e:'🧃',n:'Boissons'},{id:'biscuits',e:'🍪',n:'Biscuits & gâteaux'},{id:'sucre',e:'🍫',n:'Chocolats & confiseries'},{id:'petitdej',e:'🥣',n:'Petit-déjeuner'},{id:'epicerie',e:'🥫',n:'Épicerie'},{id:'autre',e:'📦',n:'Autre'}],
  locs:[{id:'frigo',e:'❄️',n:'Frigo'},{id:'congel',e:'🧊',n:'Congélateur'},{id:'garde',e:'📦',n:'Garde-manger'}]};
-let S=JSON.parse(JSON.stringify(DEF)),lf='all',sf='all',img='',imgBig='',cf='all',curType='DLC',curLoc='frigo',qty=1,sheetId=null;
+let S=JSON.parse(JSON.stringify(DEF)),lf='all',sf='all',img='',imgBig='',cf='all',curType='DLC',curLoc='frigo',qty=1,pp=1,sheetId=null;
 const locOf=id=>S.locs.find(l=>l.id===id)||{e:'📦',n:id||'?'};
 const catOf=id=>S.cats.find(c=>c.id===id)||S.cats.find(c=>c.id==='autre')||{e:'📦',n:'Autre'};
 function guessCat(t){t=(t||'').toLowerCase();
@@ -426,6 +434,11 @@ const openEst=it=>it.openedAt?addDaysISO(it.openedAt,it.openDays||openDaysOf(it.
 const effDate=it=>{const e=openEst(it);return e&&e<it.date?e:it.date};
 const byDate=(a,b)=>effDate(a).localeCompare(effDate(b));
 const U=a=>a.reduce((s,i)=>s+i.qty,0);
+function packDetail(it){const P=it.perPack||1;if(P<2)return '';const full=Math.floor(it.qty/P),rest=it.qty%P;
+ if(!rest)return full+' paquet'+(full>1?'s':'')+' de '+P;
+ return (full?full+' paquet'+(full>1?'s':'')+' entier'+(full>1?'s':'')+' + ':'')+'1 entamé ('+rest+'/'+P+')'}
+const packText=it=>{const d=packDetail(it);return d?'📦 '+d+' · '+it.qty+' unité'+(it.qty>1?'s':''):''};
+function parsePack(q){q=String(q||'').toLowerCase();const m=/(\d{1,2})\s*[x×]\s*\d/.exec(q)||/(?:lot|pack|boite|boîte|paquet|barquette|etui|étui)\s*(?:de\s*)?(\d{1,2})\b/.exec(q);const n=m?+m[1]:1;return n>=2&&n<=48?n:1}
 
 function maskDate(el){
  el.addEventListener('input',()=>{const d=el.value.replace(/\D/g,'').slice(0,8);
@@ -460,8 +473,8 @@ function cardHtml(it){const [c,t]=status(it),L=locOf(it.loc),C=catOf(it.cat),big
  const op=it.openedAt?`<div class="op">📂 Ouvert · à consommer avant le ${fmt(effDate(it))}</div>`:'';
  return `<div class="swipe"><div class="swbg"><span>🗑️ Supprimer</span><span>Supprimer 🗑️</span></div><div class="prod ${c}" data-open="${it.id}">${im}<div class="pi"><div class="pn">${esc(it.name)}</div>
  <div class="pm">${esc(it.brand||'—')} · ${L.e} ${esc(L.n)}</div><div style="margin:0 0 6px"><span class="cc" style="--h:${catHue(it.cat||'autre')}">${C.e} ${esc(C.n)}</span></div>
- <span class="pill ${c}">${it.type} ${fmt(it.date)} · ${t}</span>${op}</div>
- <div class="pq"><div class="step"><button data-q="-1" data-id="${it.id}">−</button><b>${it.qty}</b><button data-q="1" data-id="${it.id}">+</button></div></div></div></div>`}
+ ${it.perPack>1?`<div class="pk">${packText(it)}</div>`:''}<span class="pill ${c}">${it.type} ${fmt(it.date)} · ${t}</span>${op}</div>
+ <div class="pq"><div class="step"><button data-q="-1" data-id="${it.id}">−</button><b>${it.qty}</b><button data-q="1" data-id="${it.id}">+</button></div>${it.perPack>1?'<div class="pu">unités</div>':''}</div></div></div>`}
 function renderHome(){
  const nb=U(S.items.filter(isBad)),ns=U(S.items.filter(isSoon)),tot=U(S.items);
  $('kBad').textContent=nb;$('kSoon').textContent=ns;$('kAll').textContent=tot;
@@ -537,8 +550,11 @@ $('locChips').onclick=e=>{const b=e.target.closest('[data-l]');if(b){curLoc=b.da
 function setType(t,why){curType=t;document.querySelectorAll('#typeSeg .stat').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  $('typeHint').textContent=why||''}
 $('typeSeg').onclick=e=>{const b=e.target.closest('.stat');if(b)setType(b.dataset.t,'Choisi manuellement')};
-const setQty=n=>{qty=Math.max(1,n);$('qVal').textContent=qty};
+const setQty=n=>{qty=Math.max(1,n);$('qVal').textContent=qty;ppTot()};
+const setPP=n=>{pp=Math.max(1,Math.min(99,n));$('ppVal').textContent=pp;ppTot()};
+function ppTot(){const b=$('ppTotal'),t=qty*pp;if(pp>1){b.style.display='block';b.textContent='Total : '+t+' unité'+(t>1?'s':'')+' ('+qty+' paquet'+(qty>1?'s':'')+' de '+pp+')'}else b.style.display='none'}
 $('qMinus').onclick=()=>setQty(qty-1);$('qPlus').onclick=()=>setQty(qty+1);
+$('ppMinus').onclick=()=>setPP(pp-1);$('ppPlus').onclick=()=>setPP(pp+1);
 function setThumb(){$('pthumb').innerHTML=img?`<img src="${esc(img)}" style="width:100%;height:100%;object-fit:contain;border-radius:14px" alt="">`:'🛒';if(img)$('pthumb').dataset.zoom=imgBig||img;else delete $('pthumb').dataset.zoom}
 
 // Type (DLC/DDM) et emplacement proposés d'après la fiche Open Food Facts
@@ -549,7 +565,7 @@ function guess(p){
   return{type:'DLC',loc:'frigo',why:'Produit frais → DLC (proposé automatiquement)'};
  if(/dair|yogurt|cheese|fromage|laitier|egg|butter|beurre|juice|jus/.test(t))return{type:'DDM',loc:'frigo',why:'Produit laitier ou frais → DDM (proposé automatiquement)'};
  return{type:'DDM',loc:'garde',why:'Produit sec ou de conservation → DDM (proposé automatiquement)'}}
-function applyKnown(k,why){if(k.name)$('name').value=k.name;if(k.brand!=null)$('brand').value=k.brand;img=k.img||'';imgBig=k.imgBig||k.img||'';if(k.cat&&S.cats.some(c=>c.id===k.cat)){$('cat').value=k.cat;syncCatPick()}setThumb();
+function applyKnown(k,why){setPP(k.perPack||1);if(k.name)$('name').value=k.name;if(k.brand!=null)$('brand').value=k.brand;img=k.img||'';imgBig=k.imgBig||k.img||'';if(k.cat&&S.cats.some(c=>c.id===k.cat)){$('cat').value=k.cat;syncCatPick()}setThumb();
  if(k.type)setType(k.type,why);if(k.loc&&S.locs.some(l=>l.id===k.loc)){curLoc=k.loc;fillLocChips()}}
 function stockNote(code){const lots=S.items.filter(i=>i.barcode===code).sort(byDate),b=$('inStock');
  if(!code||!lots.length){b.style.display='none';return}
@@ -561,11 +577,12 @@ async function lookup(code){
  const k=S.known[code];
  if(k){applyKnown(k,'Reconnu : réglages mémorisés pour ce produit');toast('Produit reconnu ✔');return}
  toast('Recherche du produit…');
- try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=product_name,product_name_fr,brands,image_front_small_url,image_front_url,categories_tags,conservation_conditions');
+ try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=product_name,product_name_fr,brands,quantity,image_front_small_url,image_front_url,categories_tags,conservation_conditions');
   const j=await r.json();
   if(j.status!==1){toast('Produit inconnu : saisissez-le à la main');return}
   const p=j.product,g=guess(p),cat=guessCat((p.categories_tags||[]).join(' ')+' '+(p.product_name_fr||p.product_name||''));
-  applyKnown({name:p.product_name_fr||p.product_name||'',brand:(p.brands||'').split(',').slice(0,2).join(', ').trim(),img:p.image_front_small_url||'',imgBig:p.image_front_url||p.image_front_small_url||'',type:g.type,loc:g.loc,cat},g.why);
+  applyKnown({name:p.product_name_fr||p.product_name||'',brand:(p.brands||'').split(',').slice(0,2).join(', ').trim(),img:p.image_front_small_url||'',imgBig:p.image_front_url||p.image_front_small_url||'',type:g.type,loc:g.loc,cat,perPack:parsePack(p.quantity)},g.why);
+  if(parsePack(p.quantity)>1)$('ppHint').textContent='Pack détecté : '+parsePack(p.quantity)+' unités (modifiable)';
   toast('Produit trouvé · '+g.type+' proposé ✔');
  }catch(e){toast('Hors ligne : saisie manuelle')}
 }
@@ -584,30 +601,30 @@ $('btnScan').onclick=async()=>{const c=await scanBarcode();if(c)lookup(c)};
 
 // Ajout d'un lot (fusion si même produit, même date, même lieu)
 function addLot(o,n){
- const key=x=>(x.barcode||(x.name||'').toLowerCase().trim())+'|'+x.date+'|'+x.loc+'|'+x.type+'|'+(x.openedAt||'');
+ const key=x=>(x.barcode||(x.name||'').toLowerCase().trim())+'|'+x.date+'|'+x.loc+'|'+x.type+'|'+(x.openedAt||'')+'|'+(x.perPack||1);
  const ex=S.items.find(i=>key(i)===key(o));
  if(ex){ex.qty+=n;return true}
- S.items.push({id:newId(),name:o.name,brand:o.brand||'',loc:o.loc,type:o.type,date:o.date,qty:n,img:o.img||'',imgBig:o.imgBig||'',cat:o.cat||'autre',barcode:o.barcode||'',added:Date.now(),...(o.openedAt?{openedAt:o.openedAt,openDays:o.openDays}:{})});return false}
+ S.items.push({id:newId(),name:o.name,brand:o.brand||'',loc:o.loc,type:o.type,date:o.date,qty:n,perPack:o.perPack||1,img:o.img||'',imgBig:o.imgBig||'',cat:o.cat||'autre',barcode:o.barcode||'',added:Date.now(),...(o.openedAt?{openedAt:o.openedAt,openDays:o.openDays}:{})});return false}
 $('btnAdd').onclick=async()=>{
  const name=$('name').value.trim(),date=parseFr($('date').value);
  if(!name){toast('Indiquez le nom du produit');return}
  if(!date){toast('Date invalide : format JJ/MM/AAAA');return}
  const code=$('code').value.replace(/\D/g,'');
- const merged=addLot({name,brand:$('brand').value.trim(),loc:curLoc,type:curType,date,img,imgBig,cat:$('cat').value,barcode:code},qty);
- if(code)S.known[code]={name,brand:$('brand').value.trim(),img,imgBig,type:curType,loc:curLoc,cat:$('cat').value};
- ['code','name','brand','date'].forEach(i=>$(i).value='');img='';imgBig='';$('cat').value='autre';syncCatPick();setThumb();setQty(1);$('inStock').style.display='none';ocrMsg('');setType('DLC','');
+ const merged=addLot({name,brand:$('brand').value.trim(),loc:curLoc,type:curType,date,img,imgBig,cat:$('cat').value,barcode:code,perPack:pp},qty*pp);
+ if(code)S.known[code]={name,brand:$('brand').value.trim(),img,imgBig,type:curType,loc:curLoc,cat:$('cat').value,perPack:pp};
+ ['code','name','brand','date'].forEach(i=>$(i).value='');img='';imgBig='';$('cat').value='autre';syncCatPick();setThumb();setPP(1);setQty(1);$('ppHint').textContent='1 = produit seul · ex. 4 pour un pack de 4 yaourts';$('inStock').style.display='none';ocrMsg('');setType('DLC','');
  await save();render();toast(merged?'Quantité ajoutée au produit existant (même date) ✔':'Ajouté au stock ✔');await catchUp();
 };
 
 // ---------- Sortie ----------
-const outMsg=(t,c,undo)=>{const e=$('outMsg');e.style.display=t?'block':'none';e.className='msg '+(c||'');e.innerHTML=esc(t||'')+(undo?' <button class="chip" id="undoBtn" style="margin-top:8px">↩︎ Annuler</button>':'');
- const u=$('undoBtn');if(u)u.onclick=undoLast};
+const outMsg=(t,c,undo,more)=>{const e=$('outMsg');e.style.display=t?'block':'none';e.className='msg '+(c||'');e.innerHTML=esc(t||'')+(undo?' <button class="chip" id="undoBtn" style="margin-top:8px">↩︎ Annuler</button>':'')+(more?' <button class="chip" id="moreBtn" style="margin-top:8px">− Retirer 1 de plus</button>':'');
+ const u=$('undoBtn');if(u)u.onclick=undoLast;const mo=$('moreBtn');if(mo)mo.onclick=()=>removeOne(more)};
 async function removeOne(id,quiet){
  const it=S.items.find(i=>i.id===id);if(!it)return;
- S.log.unshift({t:Date.now(),name:it.name,brand:it.brand,loc:it.loc,type:it.type,date:it.date,img:it.img,imgBig:it.imgBig,cat:it.cat,openedAt:it.openedAt,openDays:it.openDays,barcode:it.barcode});S.log=S.log.slice(0,20);
+ S.log.unshift({t:Date.now(),name:it.name,brand:it.brand,loc:it.loc,type:it.type,date:it.date,img:it.img,imgBig:it.imgBig,cat:it.cat,openedAt:it.openedAt,openDays:it.openDays,perPack:it.perPack||1,barcode:it.barcode});S.log=S.log.slice(0,20);
  it.qty--;const left=it.qty;if(it.qty<=0)S.items=S.items.filter(i=>i!==it);
  await save();render();logUI();
- outMsg('✅ Retiré : '+it.name+' ('+it.type+' '+fmt(it.date)+') — '+(left>0?'il en reste '+left+' avec cette date':'plus aucun avec cette date'),'ok',true);
+ outMsg('✅ Retiré 1 : '+it.name+' ('+it.type+' '+fmt(it.date)+') — '+(left>0?'il en reste '+left+(it.perPack>1?' ('+packDetail(it)+')':'')+' avec cette date':'plus aucun avec cette date'),'ok',true,left>0?it.id:null);
  toast('Retiré : '+it.name)}
 async function undoLast(){const l=S.log.shift();if(!l)return;addLot(l,1);await save();render();logUI();outMsg('↩︎ Sortie annulée : '+l.name,'');toast('Sortie annulée')}
 function openPick(lots){$('pickList').innerHTML=lots.map((l,i)=>{const [c,t]=status(l),L=locOf(l.loc);
@@ -637,7 +654,7 @@ function openCardUI(it){const d=it.openDays||openDaysOf(it.cat);
   <button class="btn sec" id="oOpen" style="margin-top:12px">📂 Marquer ${it.qty>1?'1 unité':'le produit'} comme ouvert</button>`}}
 $('openCard').onclick=async e=>{const it=curItem();if(!it)return;
  if(e.target.closest('#oOpen')){const t=isoToday();let tg=it;
-  if(it.qty>1){it.qty--;tg=Object.assign({},it,{id:newId(),qty:1,openedAt:t,openDays:openDaysOf(it.cat)});S.items.push(tg)}else{it.openedAt=t;it.openDays=openDaysOf(it.cat)}
+  if(it.qty>1){it.qty--;tg=Object.assign({},it,{id:newId(),qty:1,perPack:1,openedAt:t,openDays:openDaysOf(it.cat)});S.items.push(tg)}else{it.openedAt=t;it.openDays=openDaysOf(it.cat)}
   await save();render();openSheet(tg.id,true);toast('Produit ouvert · à consommer avant le '+fmt(effDate(tg)))}
  if(e.target.closest('#oCancel')){delete it.openedAt;delete it.openDays;await save();render();openSheet(it.id,true)}};
 $('openCard').onchange=async e=>{if(e.target.id!=='oDays')return;const it=curItem();if(!it)return;it.openDays=Math.max(1,Math.min(365,parseInt(e.target.value)||1));await save();render();openSheet(it.id,true)};
@@ -647,14 +664,17 @@ function openSheet(id,keep){const it=S.items.find(i=>i.id===id);if(!it)return;sh
  $('sTitle').textContent=it.name;$('sMeta').textContent=(it.brand||'Sans marque')+' · '+L.e+' '+L.n+' · '+C.e+' '+C.n;
  $('sPill').className='pill '+st[0];$('sPill').textContent=it.type+' '+fmt(it.date)+' · '+st[1];
  $('sCode').textContent=it.barcode?'Code-barres '+it.barcode:'Sans code-barres';
- if(!keep){$('sName').value=it.name;$('sBrand').value=it.brand||'';$('sLoc').value=it.loc;$('sCat').value=it.cat||'autre';$('sType').value=it.type;$('sDate').value=fmt(it.date);$('sQty').textContent=it.qty}
+ if(!keep){$('sName').value=it.name;$('sBrand').value=it.brand||'';$('sLoc').value=it.loc;$('sCat').value=it.cat||'autre';$('sType').value=it.type;$('sDate').value=fmt(it.date);$('sQty').textContent=it.qty;$('sPer').value=it.perPack||1}
+ $('sPackTxt').textContent=packText(it)||'Produit seul';
  openCardUI(it);$('sheet').showModal();if(!keep)$('sheet').scrollTop=0}
-$('sMinus').onclick=()=>{const v=Math.max(1,+$('sQty').textContent-1);$('sQty').textContent=v};
-$('sPlus').onclick=()=>{$('sQty').textContent=+$('sQty').textContent+1};
+const updPack=()=>{$('sPackTxt').textContent=packText({qty:+$('sQty').textContent,perPack:Math.max(1,parseInt($('sPer').value)||1)})||'Produit seul'};
+$('sMinus').onclick=()=>{const v=Math.max(1,+$('sQty').textContent-1);$('sQty').textContent=v;updPack()};
+$('sPlus').onclick=()=>{$('sQty').textContent=+$('sQty').textContent+1;updPack()};
+$('sPer').addEventListener('input',updPack);
 $('sSave').onclick=async()=>{const it=curItem(),d=parseFr($('sDate').value),n=$('sName').value.trim();
  if(!it)return;if(!n||!d){toast('Nom et date valide obligatoires');return}
- Object.assign(it,{name:n,brand:$('sBrand').value.trim(),loc:$('sLoc').value,cat:$('sCat').value,type:$('sType').value,date:d,qty:+$('sQty').textContent});
- if(it.barcode)S.known[it.barcode]={name:it.name,brand:it.brand,img:it.img||'',imgBig:it.imgBig||'',type:it.type,loc:it.loc,cat:it.cat};
+ Object.assign(it,{name:n,brand:$('sBrand').value.trim(),loc:$('sLoc').value,cat:$('sCat').value,type:$('sType').value,date:d,qty:+$('sQty').textContent,perPack:Math.max(1,Math.min(99,parseInt($('sPer').value)||1))});
+ if(it.barcode)S.known[it.barcode]={name:it.name,brand:it.brand,img:it.img||'',imgBig:it.imgBig||'',type:it.type,loc:it.loc,cat:it.cat,perPack:it.perPack||1};
  await save();render();$('sheet').close();toast('Modifié ✔')};
 $('sOne').onclick=async()=>{$('sheet').close();await removeOne(sheetId)};
 $('sDel').onclick=async()=>{if(!confirm('Supprimer ce produit ?'))return;S.items=S.items.filter(i=>i.id!==sheetId);await save();render();$('sheet').close()};
@@ -836,8 +856,10 @@ function parseDrive(t){const x=String(t||'').trim();
  if(!j.ok)throw new Error(j.erreur||'refusé');return j}
 const friendly=e=>{const m=(e&&e.message)||String(e);return /failed to fetch|network|load failed|timeout|unable to resolve/i.test(m)?'Connexion impossible (vérifiez Internet et l’adresse du script). Détail : '+m:m};
 const checkUrl=()=>{if(!URL_OK.test(S.driveUrl||''))throw new Error('Adresse invalide : elle doit commencer par https://script.google.com/macros/s/ et finir par /exec')};
-async function drivePost(){checkUrl();const {driveUrl,driveKey,autoSync,lastSync,...data}=S;
+async function drivePostRaw(){checkUrl();const {driveUrl,driveKey,autoSync,lastSync,...data}=S;
  return parseDrive(await httpText('POST',S.driveUrl,JSON.stringify({key:S.driveKey,updated:S.updated,data})))}
+let driveChain=Promise.resolve();
+const drivePost=()=>{const r=driveChain.then(()=>drivePostRaw());driveChain=r.catch(()=>{});return r};
 async function driveGet(){checkUrl();const u=S.driveUrl+(S.driveUrl.includes('?')?'&':'?')+'key='+encodeURIComponent(S.driveKey);
  return parseDrive(await httpText('GET',u))}
 let syncErr='',pushT=null,pushing=false;
