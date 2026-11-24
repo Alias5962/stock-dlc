@@ -216,8 +216,9 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
   <label class="lbl">Type de date</label>
   <div class="seg two" id="typeSeg"><button class="stat on" data-t="DLC"><b style="font-size:17px">DLC</b>À consommer jusqu’au</button><button class="stat" data-t="DDM"><b style="font-size:17px">DDM</b>De préférence avant</button></div>
   <div class="hint" id="typeHint"></div>
-  <label class="lbl">Date * (JJ/MM/AAAA)</label>
+  <label class="lbl">Date * (JJ/MM/AAAA, JJ/MM ou MM/AA)</label>
   <input id="date" class="dateIn" inputmode="numeric" placeholder="JJ/MM/AAAA" maxlength="10" autocomplete="off">
+  <div class="hint" id="dateHint" style="margin-top:6px;min-height:18px"></div>
   <button class="btn sec" id="btnOcr" style="margin-top:10px"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Lire la date avec l’appareil photo</button>
   <div id="ocrMsg" class="msg" style="display:none"></div>
   <label class="lbl">Nombre de paquets (ou de produits)</label>
@@ -292,7 +293,7 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
   <p class="hint" style="margin:0 0 10px">Définitions des mots utilisés dans l’application : DLC, DDM, catégorie, lot, produit ouvert…</p>
   <button class="btn sec" data-help>Ouvrir l’aide</button>
  </div>
- <p class="hint" style="text-align:center">Gestion des stocks alimentaires · version 4.2</p>
+ <p class="hint" style="text-align:center">Gestion des stocks alimentaires · version 4.3</p>
 </section>
 </main>
 
@@ -317,7 +318,8 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
    <label class="lbl">Catégorie</label><select id="sCat"></select>
    <label class="lbl">Type de date</label>
    <select id="sType"><option value="DLC">DLC – consommer jusqu’au</option><option value="DDM">DDM – de préférence avant</option></select>
-   <label class="lbl">Date (JJ/MM/AAAA)</label><input id="sDate" class="dateIn" inputmode="numeric" maxlength="10" placeholder="JJ/MM/AAAA">
+   <label class="lbl">Date (JJ/MM/AAAA, JJ/MM ou MM/AA)</label><input id="sDate" class="dateIn" inputmode="numeric" maxlength="10" placeholder="JJ/MM/AAAA">
+   <div class="hint" id="sDateHint" style="margin-top:6px;min-height:18px"></div>
    <label class="lbl">Unités restantes</label>
    <div class="qrow"><span class="hint" style="margin:0" id="sPackTxt"></span><div class="step"><button id="sMinus">−</button><b id="sQty">1</b><button id="sPlus">+</button></div></div>
    <label class="lbl">Unités par paquet (1 = produit seul)</label>
@@ -354,6 +356,7 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
   <dt>📅 DLC</dt><dd>Date Limite de Consommation (« à consommer jusqu’au »). Sur les produits très périssables : viande, poisson, plats frais. Après cette date, il ne faut plus les consommer.</dd>
   <dt>📅 DDM</dt><dd>Date de Durabilité Minimale (« à consommer de préférence avant »). Sur les produits secs ou de longue conservation. Après cette date, le produit est souvent encore consommable, mais sa qualité peut baisser.</dd>
   <dt>🧾 Lot : même produit, dates différentes</dt><dd>Si vous avez le même produit avec des dates différentes (3 yaourts au 20/11 et 2 yaourts au 05/12), l’application les range sur deux lignes, appelées « lots ». Cela permet de consommer d’abord les plus anciens, et de retirer le bon en scannant. Si la date est identique, les quantités s’additionnent sur la même ligne.</dd>
+  <dt>📅 Date sans année complète</dt><dd>Certains emballages n’indiquent que le jour et le mois, ou que le mois et l’année. Tapez simplement <b>JJ/MM</b> (l’année est déduite : la prochaine fois que cette date arrive) ou <b>MM/AA</b> ou <b>MM/AAAA</b> (le produit est valable jusqu’à la fin de ce mois). L’application affiche la date retenue pour que vous puissiez la vérifier.</dd>
   <dt>⏳ Bientôt périmé</dt><dd>Produit dont la date arrive dans moins de X jours. X se règle dans les réglages (7 jours par défaut).</dd>
   <dt>⛔ Périmé</dt><dd>Produit dont la date est dépassée.</dd>
   <dt>📂 Produit ouvert</dt><dd>Sur la fiche, « Marquer comme ouvert » calcule une date estimée de consommation (par exemple 3 jours pour un yaourt), sans dépasser la date de l’emballage. C’est une estimation : fiez-vous toujours à l’emballage.</dd>
@@ -423,7 +426,25 @@ const daysLeft=s=>Math.round((new Date(s+'T00:00:00')-today())/864e5);
 const fmt=s=>s.split('-').reverse().join('/');
 const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%2147483000;return h+1};
 const mk=(y,m,d)=>{const dt=new Date(y,m-1,d);if(dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d||y<2000||y>2060)return null;return y+'-'+p2(m)+'-'+p2(d)};
-const parseFr=s=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s).trim());return m?mk(+m[3],+m[2],+m[1]):null};
+const lastDay=(y,m)=>new Date(y,m,0).getDate();
+function inferYear(d,m){const t=today(),y=t.getFullYear(),c=new Date(y,m-1,d);if(c.getMonth()!==m-1)return null;const lim=new Date(t);lim.setDate(lim.getDate()-14);return c<lim?y+1:y}
+// « a/b » = MM/AA si b > 12 (ex. 11/27), sinon JJ/MM (ex. 05/11)
+function shortToIso(a,b){
+ if(b>12&&a>=1&&a<=12){const y=2000+b,iso=mk(y,a,lastDay(y,a));return iso?{iso,dp:'m',note:'fin du mois'}:null}
+ if(b>=1&&b<=12&&a>=1&&a<=31){const y=inferYear(a,b),iso=y&&mk(y,b,a);if(iso)return{iso,dp:'',note:'année déduite : '+y}}
+ return null}
+// Formats acceptés : JJ/MM/AAAA, JJ/MM/AA, JJ/MM, MM/AAAA, MM/AA
+function parseFlex(str){const t=String(str||'').trim();let m;
+ if((m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t))){const iso=mk(+m[3],+m[2],+m[1]);return iso?{iso,dp:'',note:''}:null}
+ if((m=/^(\d{2})\/(\d{2})\/(\d{2})$/.exec(t))){const iso=mk(2000+ +m[3],+m[2],+m[1]);return iso?{iso,dp:'',note:''}:null}
+ if((m=/^(\d{1,2})\/(\d{4})$/.exec(t))){const mo=+m[1],y=+m[2];if(mo<1||mo>12)return null;const iso=mk(y,mo,lastDay(y,mo));return iso?{iso,dp:'m',note:'fin du mois'}:null}
+ if((m=/^(\d{1,2})\/(\d{2})$/.exec(t)))return shortToIso(+m[1],+m[2]);
+ return null}
+const parseFr=s=>{const r=parseFlex(s);return r?r.iso:null};
+const dtxt=it=>it.dp==='m'?it.date.slice(5,7)+'/'+it.date.slice(0,4):fmt(it.date);
+function dateHint(inp,el){if(!el)return;const t=inp.value,r=parseFlex(t);
+ el.textContent=inp.value.replace(/\D/g,'').length<3?'':(r?'→ '+fmt(r.iso)+(r.note?' ('+r.note+')':''):'Format : JJ/MM/AAAA, JJ/MM ou MM/AA');
+ el.style.color=r||inp.value.replace(/\D/g,'').length<3?'':'var(--bad)'}
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const DEFOPEN={frais:3,yaourts:3,fromages:7,viandes:2,traiteur:3,fruits:3,surgeles:1,boissons:4,biscuits:30,sucre:30,petitdej:30,epicerie:5,autre:5};
 const HUES={frais:150,yaourts:205,fromages:45,viandes:355,traiteur:18,fruits:118,surgeles:190,boissons:232,biscuits:30,sucre:322,petitdej:58,epicerie:88,autre:215};
@@ -440,11 +461,13 @@ function packDetail(it){const P=it.perPack||1;if(P<2)return '';const full=Math.f
 const packText=it=>{const d=packDetail(it);return d?'📦 '+d+' · '+it.qty+' unité'+(it.qty>1?'s':''):''};
 function parsePack(q){q=String(q||'').toLowerCase();const m=/(\d{1,2})\s*[x×]\s*\d/.exec(q)||/(?:lot|pack|boite|boîte|paquet|barquette|etui|étui)\s*(?:de\s*)?(\d{1,2})\b/.exec(q);const n=m?+m[1]:1;return n>=2&&n<=48?n:1}
 
-function maskDate(el){
- el.addEventListener('input',()=>{const d=el.value.replace(/\D/g,'').slice(0,8);
-  el.value=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d});
- el.addEventListener('blur',()=>{const d=el.value.replace(/\D/g,'');if(d.length===6)el.value=d.slice(0,2)+'/'+d.slice(2,4)+'/20'+d.slice(4)})}
-maskDate($('date'));maskDate($('sDate'));
+function maskDate(el,hint){
+ el.addEventListener('input',()=>{const d=el.value.replace(/\D/g,'').slice(0,8);let v;
+  if(d.length>=5&&d.length<=6&&d.slice(2,4)==='20'&&+d.slice(0,2)>=1&&+d.slice(0,2)<=12)v=d.slice(0,2)+'/'+d.slice(2);
+  else v=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d;
+  el.value=v;dateHint(el,hint)});
+ el.addEventListener('blur',()=>{el.value=el.value.replace(/^(\d{2}\/\d{2}\/)(\d{2})$/,'$120$2');dateHint(el,hint)})}
+maskDate($('date'),$('dateHint'));maskDate($('sDate'),$('sDateHint'));
 
 function status(it){const d=daysLeft(effDate(it));
  if(d<0)return['bad',it.type==='DLC'?'Périmé depuis '+(-d)+' j':'Dépassé de '+(-d)+' j'];
@@ -473,7 +496,7 @@ function cardHtml(it){const [c,t]=status(it),L=locOf(it.loc),C=catOf(it.cat),big
  const op=it.openedAt?`<div class="op">📂 Ouvert · à consommer avant le ${fmt(effDate(it))}</div>`:'';
  return `<div class="swipe"><div class="swbg"><span>🗑️ Supprimer</span><span>Supprimer 🗑️</span></div><div class="prod ${c}" data-open="${it.id}">${im}<div class="pi"><div class="pn">${esc(it.name)}</div>
  <div class="pm">${esc(it.brand||'—')} · ${L.e} ${esc(L.n)}</div><div style="margin:0 0 6px"><span class="cc" style="--h:${catHue(it.cat||'autre')}">${C.e} ${esc(C.n)}</span></div>
- ${it.perPack>1?`<div class="pk">${packText(it)}</div>`:''}<span class="pill ${c}">${it.type} ${fmt(it.date)} · ${t}</span>${op}</div>
+ ${it.perPack>1?`<div class="pk">${packText(it)}</div>`:''}<span class="pill ${c}">${it.type} ${dtxt(it)} · ${t}</span>${op}</div>
  <div class="pq"><div class="step"><button data-q="-1" data-id="${it.id}">−</button><b>${it.qty}</b><button data-q="1" data-id="${it.id}">+</button></div>${it.perPack>1?'<div class="pu">unités</div>':''}</div></div></div>`}
 function renderHome(){
  const nb=U(S.items.filter(isBad)),ns=U(S.items.filter(isSoon)),tot=U(S.items);
@@ -569,7 +592,7 @@ function applyKnown(k,why){setPP(k.perPack||1);if(k.name)$('name').value=k.name;
  if(k.type)setType(k.type,why);if(k.loc&&S.locs.some(l=>l.id===k.loc)){curLoc=k.loc;fillLocChips()}}
 function stockNote(code){const lots=S.items.filter(i=>i.barcode===code).sort(byDate),b=$('inStock');
  if(!code||!lots.length){b.style.display='none';return}
- b.style.display='block';b.textContent='ℹ️ Déjà en stock : '+U(lots)+' unité'+(U(lots)>1?'s':'')+(lots.length>1?' avec '+lots.length+' dates différentes':'')+'. Date la plus proche : '+fmt(lots[0].date)+'.'}
+ b.style.display='block';b.textContent='ℹ️ Déjà en stock : '+U(lots)+' unité'+(U(lots)>1?'s':'')+(lots.length>1?' avec '+lots.length+' dates différentes':'')+'. Date la plus proche : '+dtxt(lots[0])+'.'}
 
 async function lookup(code){
  code=String(code).replace(/\D/g,'');if(code.length<8){toast('Code-barres invalide');return}
@@ -604,16 +627,16 @@ function addLot(o,n){
  const key=x=>(x.barcode||(x.name||'').toLowerCase().trim())+'|'+x.date+'|'+x.loc+'|'+x.type+'|'+(x.openedAt||'')+'|'+(x.perPack||1);
  const ex=S.items.find(i=>key(i)===key(o));
  if(ex){ex.qty+=n;return true}
- S.items.push({id:newId(),name:o.name,brand:o.brand||'',loc:o.loc,type:o.type,date:o.date,qty:n,perPack:o.perPack||1,img:o.img||'',imgBig:o.imgBig||'',cat:o.cat||'autre',barcode:o.barcode||'',added:Date.now(),...(o.openedAt?{openedAt:o.openedAt,openDays:o.openDays}:{})});return false}
+ S.items.push({id:newId(),name:o.name,brand:o.brand||'',loc:o.loc,type:o.type,date:o.date,qty:n,perPack:o.perPack||1,img:o.img||'',imgBig:o.imgBig||'',cat:o.cat||'autre',barcode:o.barcode||'',dp:o.dp||'',added:Date.now(),...(o.openedAt?{openedAt:o.openedAt,openDays:o.openDays}:{})});return false}
 $('btnAdd').onclick=async()=>{
- const name=$('name').value.trim(),date=parseFr($('date').value);
+ const name=$('name').value.trim(),pf=parseFlex($('date').value),date=pf&&pf.iso;
  if(!name){toast('Indiquez le nom du produit');return}
- if(!date){toast('Date invalide : format JJ/MM/AAAA');return}
+ if(!date){toast('Date invalide : tapez JJ/MM/AAAA, JJ/MM ou MM/AA');return}
  const code=$('code').value.replace(/\D/g,'');
- const merged=addLot({name,brand:$('brand').value.trim(),loc:curLoc,type:curType,date,img,imgBig,cat:$('cat').value,barcode:code,perPack:pp},qty*pp);
+ const merged=addLot({name,brand:$('brand').value.trim(),loc:curLoc,type:curType,date,img,imgBig,cat:$('cat').value,barcode:code,perPack:pp,dp:pf.dp},qty*pp);
  if(code)S.known[code]={name,brand:$('brand').value.trim(),img,imgBig,type:curType,loc:curLoc,cat:$('cat').value,perPack:pp};
- ['code','name','brand','date'].forEach(i=>$(i).value='');img='';imgBig='';$('cat').value='autre';syncCatPick();setThumb();setPP(1);setQty(1);$('ppHint').textContent='1 = produit seul · ex. 4 pour un pack de 4 yaourts';$('inStock').style.display='none';ocrMsg('');setType('DLC','');
- await save();render();toast(merged?'Quantité ajoutée au produit existant (même date) ✔':'Ajouté au stock ✔');await catchUp();
+ ['code','name','brand','date'].forEach(i=>$(i).value='');img='';imgBig='';$('cat').value='autre';syncCatPick();setThumb();$('dateHint').textContent='';setPP(1);setQty(1);$('ppHint').textContent='1 = produit seul · ex. 4 pour un pack de 4 yaourts';$('inStock').style.display='none';ocrMsg('');setType('DLC','');
+ await save();render();toast((merged?'Quantité ajoutée au produit existant (même date) ✔':'Ajouté au stock ✔')+(pf.note?' · date retenue : '+fmt(date)+' ('+pf.note+')':''));await catchUp();
 };
 
 // ---------- Sortie ----------
@@ -621,14 +644,14 @@ const outMsg=(t,c,undo,more)=>{const e=$('outMsg');e.style.display=t?'block':'no
  const u=$('undoBtn');if(u)u.onclick=undoLast;const mo=$('moreBtn');if(mo)mo.onclick=()=>removeOne(more)};
 async function removeOne(id,quiet){
  const it=S.items.find(i=>i.id===id);if(!it)return;
- S.log.unshift({t:Date.now(),name:it.name,brand:it.brand,loc:it.loc,type:it.type,date:it.date,img:it.img,imgBig:it.imgBig,cat:it.cat,openedAt:it.openedAt,openDays:it.openDays,perPack:it.perPack||1,barcode:it.barcode});S.log=S.log.slice(0,20);
+ S.log.unshift({t:Date.now(),name:it.name,brand:it.brand,loc:it.loc,type:it.type,date:it.date,img:it.img,imgBig:it.imgBig,cat:it.cat,openedAt:it.openedAt,openDays:it.openDays,perPack:it.perPack||1,dp:it.dp,barcode:it.barcode});S.log=S.log.slice(0,20);
  it.qty--;const left=it.qty;if(it.qty<=0)S.items=S.items.filter(i=>i!==it);
  await save();render();logUI();
- outMsg('✅ Retiré 1 : '+it.name+' ('+it.type+' '+fmt(it.date)+') — '+(left>0?'il en reste '+left+(it.perPack>1?' ('+packDetail(it)+')':'')+' avec cette date':'plus aucun avec cette date'),'ok',true,left>0?it.id:null);
+ outMsg('✅ Retiré 1 : '+it.name+' ('+it.type+' '+dtxt(it)+') — '+(left>0?'il en reste '+left+(it.perPack>1?' ('+packDetail(it)+')':'')+' avec cette date':'plus aucun avec cette date'),'ok',true,left>0?it.id:null);
  toast('Retiré : '+it.name)}
 async function undoLast(){const l=S.log.shift();if(!l)return;addLot(l,1);await save();render();logUI();outMsg('↩︎ Sortie annulée : '+l.name,'');toast('Sortie annulée')}
 function openPick(lots){$('pickList').innerHTML=lots.map((l,i)=>{const [c,t]=status(l),L=locOf(l.loc);
- return `<div class="lot ${i===0?'rec':''}"><div><b>${esc(l.name)}</b><div class="pm" style="margin:2px 0">${l.type} ${fmt(l.date)} · ${t}</div><div class="pm" style="margin:0">${L.e} ${esc(L.n)} · ×${l.qty}${i===0?' · <b>à consommer en premier</b>':''}</div></div><button class="btn sec" style="width:auto" data-rm="${l.id}">Retirer 1</button></div>`}).join('');
+ return `<div class="lot ${i===0?'rec':''}"><div><b>${esc(l.name)}</b><div class="pm" style="margin:2px 0">${l.type} ${dtxt(l)} · ${t}</div><div class="pm" style="margin:0">${L.e} ${esc(L.n)} · ×${l.qty}${i===0?' · <b>à consommer en premier</b>':''}</div></div><button class="btn sec" style="width:auto" data-rm="${l.id}">Retirer 1</button></div>`}).join('');
  $('pick').showModal()}
 $('pickList').onclick=async e=>{const b=e.target.closest('[data-rm]');if(b){$('pick').close();await removeOne(b.dataset.rm)}};
 function handleRemoveCode(code){code=String(code).replace(/\D/g,'');
@@ -638,7 +661,7 @@ function handleRemoveCode(code){code=String(code).replace(/\D/g,'');
 $('btnScanOut').onclick=async()=>{const c=await scanBarcode();if(c)handleRemoveCode(c)};
 $('btnOutManual').onclick=()=>{const c=$('codeOut').value.trim();if(c){handleRemoveCode(c);$('codeOut').value=''}};
 function logUI(){$('logList').innerHTML=S.log.length?S.log.slice(0,10).map(l=>{const L=locOf(l.loc),d=new Date(l.t);
- return `<div class="prod" style="padding:10px"><div class="thumb" style="width:46px;height:46px;font-size:22px">${L.e}</div><div class="pi"><div class="pn" style="font-size:14px">${esc(l.name)}</div><div class="pm" style="margin:2px 0 0">${l.type} ${fmt(l.date)} · retiré le ${p2(d.getDate())}/${p2(d.getMonth()+1)} à ${p2(d.getHours())}:${p2(d.getMinutes())}</div></div></div>`}).join(''):'<div class="empty" style="padding:20px">Aucune sortie pour le moment.</div>'}
+ return `<div class="prod" style="padding:10px"><div class="thumb" style="width:46px;height:46px;font-size:22px">${L.e}</div><div class="pi"><div class="pn" style="font-size:14px">${esc(l.name)}</div><div class="pm" style="margin:2px 0 0">${l.type} ${dtxt(l)} · retiré le ${p2(d.getDate())}/${p2(d.getMonth()+1)} à ${p2(d.getHours())}:${p2(d.getMinutes())}</div></div></div>`}).join(''):'<div class="empty" style="padding:20px">Aucune sortie pour le moment.</div>'}
 
 // ---------- Fiche produit ----------
 (()=>{const el=$('sheet');el.showModal=()=>{el.classList.add('on');document.body.style.overflow='hidden'};el.close=()=>{el.classList.remove('on');document.body.style.overflow=''}})();
@@ -662,18 +685,18 @@ function openSheet(id,keep){const it=S.items.find(i=>i.id===id);if(!it)return;sh
  $('sThumb').innerHTML=it.img?`<img src="${esc(it.img)}" style="width:100%;height:100%;object-fit:contain;border-radius:14px" alt="">`:L.e;
  if(it.img)$('sThumb').dataset.zoom=it.imgBig||it.img;else delete $('sThumb').dataset.zoom;
  $('sTitle').textContent=it.name;$('sMeta').textContent=(it.brand||'Sans marque')+' · '+L.e+' '+L.n+' · '+C.e+' '+C.n;
- $('sPill').className='pill '+st[0];$('sPill').textContent=it.type+' '+fmt(it.date)+' · '+st[1];
+ $('sPill').className='pill '+st[0];$('sPill').textContent=it.type+' '+dtxt(it)+' · '+st[1];
  $('sCode').textContent=it.barcode?'Code-barres '+it.barcode:'Sans code-barres';
- if(!keep){$('sName').value=it.name;$('sBrand').value=it.brand||'';$('sLoc').value=it.loc;$('sCat').value=it.cat||'autre';$('sType').value=it.type;$('sDate').value=fmt(it.date);$('sQty').textContent=it.qty;$('sPer').value=it.perPack||1}
+ if(!keep){$('sName').value=it.name;$('sBrand').value=it.brand||'';$('sLoc').value=it.loc;$('sCat').value=it.cat||'autre';$('sType').value=it.type;$('sDate').value=dtxt(it);dateHint($('sDate'),$('sDateHint'));$('sQty').textContent=it.qty;$('sPer').value=it.perPack||1}
  $('sPackTxt').textContent=packText(it)||'Produit seul';
  openCardUI(it);$('sheet').showModal();if(!keep)$('sheet').scrollTop=0}
 const updPack=()=>{$('sPackTxt').textContent=packText({qty:+$('sQty').textContent,perPack:Math.max(1,parseInt($('sPer').value)||1)})||'Produit seul'};
 $('sMinus').onclick=()=>{const v=Math.max(1,+$('sQty').textContent-1);$('sQty').textContent=v;updPack()};
 $('sPlus').onclick=()=>{$('sQty').textContent=+$('sQty').textContent+1;updPack()};
 $('sPer').addEventListener('input',updPack);
-$('sSave').onclick=async()=>{const it=curItem(),d=parseFr($('sDate').value),n=$('sName').value.trim();
+$('sSave').onclick=async()=>{const it=curItem(),pf=parseFlex($('sDate').value),d=pf&&pf.iso,n=$('sName').value.trim();
  if(!it)return;if(!n||!d){toast('Nom et date valide obligatoires');return}
- Object.assign(it,{name:n,brand:$('sBrand').value.trim(),loc:$('sLoc').value,cat:$('sCat').value,type:$('sType').value,date:d,qty:+$('sQty').textContent,perPack:Math.max(1,Math.min(99,parseInt($('sPer').value)||1))});
+ Object.assign(it,{name:n,brand:$('sBrand').value.trim(),loc:$('sLoc').value,cat:$('sCat').value,type:$('sType').value,date:d,dp:pf.dp,qty:+$('sQty').textContent,perPack:Math.max(1,Math.min(99,parseInt($('sPer').value)||1))});
  if(it.barcode)S.known[it.barcode]={name:it.name,brand:it.brand,img:it.img||'',imgBig:it.imgBig||'',type:it.type,loc:it.loc,cat:it.cat,perPack:it.perPack||1};
  await save();render();$('sheet').close();toast('Modifié ✔')};
 $('sOne').onclick=async()=>{$('sheet').close();await removeOne(sheetId)};
@@ -684,28 +707,37 @@ $('sClose').onclick=()=>$('sheet').close();
 const MONTHS={JAN:1,JANV:1,FEV:2,FEB:2,FEVR:2,MAR:3,MARS:3,AVR:4,APR:4,AVRIL:4,MAI:5,MAY:5,JUN:6,JUIN:6,JUL:7,JUIL:7,AOU:8,AUG:8,AOUT:8,SEP:9,SEPT:9,OCT:10,NOV:11,DEC:12};
 const KEY=/AVANT|JUSQU|DLC|DDM|BBE|EXP|USE BY|BEST|CONSOMM|LIMITE|PREFER/;
 function norm(t){return t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[|]/g,'1').replace(/(\d)[O](?=[\d\/.\- ]|$)/g,'$10').replace(/([\/.\-: ])O(?=\d)/g,'$10')}
-function datesIn(line){const out=[];let m;
+function datesIn(line,mode){const out=[];let m;
+ const push=(i,f,dp)=>{if(i)out.push({iso:i,f:f||fmt(i),dp:dp||''})};
  const r1=/(?:^|\D)(\d{1,2}) ?[\/.\-] ?(\d{1,2}) ?[\/.\-] ?(\d{4}|\d{2})(?!\d)/g;
- while((m=r1.exec(line))){let y=+m[3];if(y<100)y+=2000;const i=mk(y,+m[2],+m[1]);if(i)out.push(i)}
+ while((m=r1.exec(line))){let y=+m[3];if(y<100)y+=2000;push(mk(y,+m[2],+m[1]))}
  const r1b=/(?:^|\D)(\d{2}) (\d{2}) (\d{4}|\d{2})(?!\d)/g;
- while((m=r1b.exec(line))){let y=+m[3];if(y<100)y+=2000;const i=mk(y,+m[2],+m[1]);if(i)out.push(i)}
+ while((m=r1b.exec(line))){let y=+m[3];if(y<100)y+=2000;push(mk(y,+m[2],+m[1]))}
  const r2=/(\d{1,2}) ?[\/.\- ]? ?([A-Z]{3,5}) ?[\/.\- ]? ?(\d{4}|\d{2})(?!\d)/g;
- while((m=r2.exec(line))){const mo=MONTHS[m[2]];if(!mo)continue;let y=+m[3];if(y<100)y+=2000;const i=mk(y,mo,+m[1]);if(i)out.push(i)}
+ while((m=r2.exec(line))){const mo=MONTHS[m[2]];if(!mo)continue;let y=+m[3];if(y<100)y+=2000;push(mk(y,mo,+m[1]))}
  if(out.length)return out;
  const r3=/(?:^|[^A-Z0-9])([A-Z]{3,5}) ?[\/.\- ]? ?(\d{4}|\d{2})(?!\d)/g;
- while((m=r3.exec(line))){const mo=MONTHS[m[1]];if(!mo)continue;let y=+m[2];if(y<100)y+=2000;const i=mk(y,mo,new Date(y,mo,0).getDate());if(i)out.push(i)}
+ while((m=r3.exec(line))){const mo=MONTHS[m[1]];if(!mo)continue;let y=+m[2];if(y<100)y+=2000;push(mk(y,mo,lastDay(y,mo)),p2(mo)+'/'+y,'m')}
  const r4=/(?:^|\D)(\d{1,2}) ?[\/.\-] ?(\d{4})(?!\d)/g;
- while((m=r4.exec(line))){const mo=+m[1],y=+m[2];if(mo>=1&&mo<=12){const i=mk(y,mo,new Date(y,mo,0).getDate());if(i)out.push(i)}}
+ while((m=r4.exec(line))){const mo=+m[1],y=+m[2];if(mo>=1&&mo<=12)push(mk(y,mo,lastDay(y,mo)),p2(mo)+'/'+y,'m')}
+ if(out.length||!mode)return out;
+ // dates sans année complète : JJ/MM ou MM/AA (le point n'est accepté qu'à côté d'un mot-clé DLC/DDM)
+ const r5=new RegExp('(?:^|\\D)(\\d{1,2}) ?'+(mode===1?'[\\/.\\-]':'[\\/\\-]')+' ?(\\d{2})(?!\\d)','g');
+ while((m=r5.exec(line))){const a=+m[1],b=+m[2],r=shortToIso(a,b);if(r)push(r.iso,p2(a)+'/'+p2(b),r.dp)}
  return out}
 function readDate(text){
- const lines=norm(text).split(/\n+/).map(s=>s.trim()).filter(Boolean),all=[],key=[];
- const lo=daysLeft('2000-01-01')*0+(-400),hi=3000;
- lines.forEach((ln,ix)=>{const ctx=ln+' '+(lines[ix-1]||'');const ds=datesIn(ln).filter(d=>{const n=daysLeft(d);return n>=lo&&n<=hi});
-  ds.forEach(d=>{all.push(d);if(KEY.test(ctx)&&!/FAB|PACK|EMBAL|PROD/.test(ln))key.push(d)})});
- const pool=key.length?key:all;if(!pool.length)return null;pool.sort();
+ const lines=norm(text).split(/\n+/).map(s=>s.trim()).filter(Boolean),lo=-400,hi=3000;
+ const collect=short=>{const all=[],key=[];
+  lines.forEach((ln,ix)=>{const ctx=ln+' '+(lines[ix-1]||''),k=KEY.test(ctx);
+   datesIn(ln,short?(k?1:2):0).filter(d=>{const n=daysLeft(d.iso);return n>=lo&&n<=hi}).forEach(d=>{all.push(d);if(k&&!/FAB|PACK|EMBAL|PROD/.test(ln))key.push(d)})});
+  return key.length?key:all};
+ let pool=collect(false),short=false;
+ if(!pool.length){pool=collect(true);short=true}
+ if(!pool.length)return null;
+ pool.sort((a,b)=>a.iso.localeCompare(b.iso));const best=pool[pool.length-1];
  const full=norm(text);let type=null;
  if(/PREFEREN|DDM|BEST BEFORE|BBE|AVANT FIN|AVANT LE/.test(full))type='DDM';else if(/JUSQU|DLC|USE BY|DATE LIMITE/.test(full))type='DLC';
- return{date:pool[pool.length-1],type}}
+ return{date:best.iso,field:best.f,dp:best.dp,short,type}}
 
 const ocrMsg=(t,c)=>{const e=$('ocrMsg');e.style.display=t?'block':'none';e.className='msg '+(c||'');e.textContent=t||''};
 let cropImg=null,cropRect=null,view=null,drag=null;
@@ -736,10 +768,10 @@ async function runOcr(){
   c.getContext('2d').drawImage(cropImg,sx,sy,sw,sh,0,0,c.width,c.height);
   let seen='',res=null;
   for(const m of['plain','contrast','inv']){const t=await mlText(variant(c,m));seen+=t+'\n';res=readDate(seen);if(res)break}
-  if(!res){ocrMsg('❌ Date non reconnue. Texte lu : « '+(seen.replace(/\s+/g,' ').trim().slice(0,90)||'rien')+' ». Réessayez en entourant seulement la date, de près et sans reflet, ou tapez-la.','bad');return}
-  $('date').value=fmt(res.date);
+  if(!res){ocrMsg('ℹ️ Aucune date lisible. Texte lu : « '+(seen.replace(/\s+/g,' ').trim().slice(0,90)||'rien')+' ». Réessayez en entourant seulement la date, de près et sans reflet, ou tapez-la (JJ/MM/AAAA, JJ/MM ou MM/AA).','warn');return}
+  $('date').value=res.field;$('date').dispatchEvent(new Event('input'));
   if(res.type){setType(res.type,'Type lu sur l’emballage : '+res.type)}
-  ocrMsg('✅ Date lue : '+fmt(res.date)+(res.type?' ('+res.type+')':'')+'. Vérifiez qu’elle est correcte.','ok');
+  const rf=parseFlex(res.field);ocrMsg('✅ Date lue : '+res.field+(rf&&rf.note?' → '+fmt(rf.iso)+' ('+rf.note+')':'')+(res.type?' · '+res.type:'')+'. Vérifiez qu’elle est correcte.','ok');
  }catch(err){ocrMsg('❌ Lecture impossible : '+((err&&err.message)||err)+'. Tapez la date à la main.','bad')}}
 $('btnOcr').onclick=async()=>{
  ocrMsg('');const C=P.Camera;
