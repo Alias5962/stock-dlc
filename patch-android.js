@@ -16,6 +16,12 @@ if (!m.includes('USE_EXACT_ALARM')) {
     '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n' +
     '    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>');
 }
+if (!m.includes('android.permission.CAMERA')) {
+  // caméra en direct (lecture de la date sans photo)
+  m = m.replace('</manifest>',
+    '    <uses-permission android:name="android.permission.CAMERA" />\n' +
+    '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>');
+}
 if (!m.includes('com.google.mlkit.vision.DEPENDENCIES')) {
   m = m.replace('</application>',
     '        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr,barcode_ui" />\n    </application>');
@@ -34,7 +40,7 @@ if (fs.existsSync(ks) && !g.includes('stock-dlc-signing')) {
     '        }\n    }\n');
 }
 g = g.replace(/versionCode \d+/, 'versionCode ' + (parseInt(process.env.GITHUB_RUN_NUMBER, 10) || 1));
-g = g.replace(/versionName "[^"]*"/, 'versionName "3.1"');
+g = g.replace(/versionName "[^"]*"/, 'versionName "4.4"');
 wr(gp, g);
 
 // 3. Icône de l'application

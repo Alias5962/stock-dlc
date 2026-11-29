@@ -164,6 +164,33 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
 .locrow .dl{align-self:center;font-size:12px;color:var(--mut);flex:none}
 #helpDlg dt{font-weight:750;margin-top:14px}#helpDlg dd{margin:3px 0 0;color:var(--mut);font-size:14px;line-height:1.45}
 .pk{font-size:12.5px;color:var(--blue);font-weight:650;margin:0 0 6px}.pu{font-size:10.5px;color:var(--mut);text-align:center;margin-top:-2px}
+
+/* ===== v4.4 ===== */
+.qa3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qa3 .btn{padding:14px 6px;border-radius:18px;font-size:14px}
+.fbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0 8px}.fbar:empty{display:none}
+.fpill{display:inline-flex;align-items:center;gap:6px;background:var(--pri2);color:var(--pri);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700}
+.freset{color:var(--bad);font-weight:700;font-size:13px;padding:7px 8px}
+.prod.cmp{padding:8px 10px;gap:10px;border-radius:14px}
+.prod.cmp .thumb{width:44px;height:44px;font-size:20px;border-radius:10px}
+.prod.cmp .pn{font-size:14px;-webkit-line-clamp:1;margin-bottom:3px}
+.prod.cmp .pm,.prod.cmp .cc,.prod.cmp .pk,.prod.cmp .op,.prod.cmp .pu,.prod.cmp .catline{display:none}
+.prod.cmp .pill{font-size:11.5px;padding:3px 9px}
+.prod.cmp .step button{width:30px;height:30px;font-size:17px}.prod.cmp .step b{font-size:14px;min-width:18px}
+.swipe:has(.prod.cmp){margin-bottom:7px}
+.prod.hot{background:linear-gradient(135deg,var(--warnbg),var(--card));border-left-width:6px}
+.dhead{justify-content:flex-start;gap:14px}
+#live{position:fixed;inset:0;background:#000;z-index:70;display:none;flex-direction:column}
+#liveVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#liveBox{position:absolute;inset:0;pointer-events:none}
+#liveGuide{position:absolute;left:5%;right:5%;top:30%;height:26%;border:3px solid #3fe08f;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.5)}
+.ltop{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;color:#fff}
+.ltxt{flex:1;text-align:center;font-weight:700;text-shadow:0 1px 6px #000}
+.lbot{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));color:#fff;display:flex;flex-direction:column;gap:10px}
+.chipc{background:#3fe08f;color:#04281b;font-weight:800;padding:13px 16px;border-radius:14px;text-align:center}
+.lraw{font-size:12px;opacity:.85;min-height:16px;text-align:center;text-shadow:0 1px 4px #000}
+#live .btn.out{background:rgba(255,255,255,.2);color:#fff;border-color:transparent}
+#live .xbtn{background:rgba(255,255,255,.22);color:#fff;border-color:transparent;box-shadow:none}
 </style>
 </head>
 <body>
@@ -179,11 +206,13 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
   <button class="kpi k-all" data-kpi="all"><span class="ki">🧺</span><b id="kAll">0</b>En stock</button>
  </div>
  <button class="banner" id="banner" style="display:none"></button>
- <div class="qa"><button class="btn" id="qaIn">＋ Ajouter</button><button class="btn red" id="qaOut">− Retirer</button></div>
- <div class="sech"><h2>🆕 Derniers produits ajoutés</h2><button class="lnk" data-go="stock">Tout voir ›</button></div>
- <div id="homeNew"></div>
- <div class="sech"><h2>⏰ À consommer en priorité</h2></div>
+ <div class="qa3"><button class="btn" id="qaIn">＋ Ajouter</button><button class="btn red" id="qaOut">− Retirer</button><button class="btn sec" id="qaLast">🆕 Dernier ajouté</button></div>
+ <div class="sech"><h2>⏳ Bientôt périmé</h2><button class="lnk" id="moreSoon">Tout voir ›</button></div>
  <div id="homeSoon"></div>
+ <div class="sech"><h2>⛔ Périmés</h2><button class="lnk" id="moreBad">Tout voir ›</button></div>
+ <div id="homeBad"></div>
+ <div class="sech"><h2>🆕 Derniers produits ajoutés</h2><button class="lnk" id="toggleNew">Afficher ▾</button></div>
+ <div id="homeNew" style="display:none"></div>
 </section>
 
 <section class="screen" id="s-stock">
@@ -197,6 +226,7 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
   <button class="stat" data-s="bad">⛔ Périmés <b id="sBad">0</b></button>
  </div>
  <div class="chips" id="chips"></div>
+ <div id="fbar" class="fbar"></div>
  <div class="toolbar"><span id="count"></span>
   <select id="sort"><option value="date">Date la plus proche</option><option value="cat">Par catégorie</option><option value="name">Nom A→Z</option><option value="new">Ajouts récents</option></select></div>
  <div id="list"></div>
@@ -205,6 +235,8 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
 <section class="screen" id="s-in">
  <h1>Ajouter un produit</h1><p class="subt">Scannez le code-barres, puis indiquez la date.</p>
  <button class="btn big" id="btnScan"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Scanner le code-barres</button>
+ <button class="btn big" id="btnQuick" style="margin-top:10px;background:linear-gradient(135deg,#2f6bff,#0b8aa6)">⚡ Scan rapide : code-barres puis date</button>
+ <label class="chk" style="border:0;padding:12px 4px 0"><input type="checkbox" id="autoAdd"><span>Ajouter automatiquement après la lecture de la date</span></label>
  <div class="card" style="margin-top:14px">
   <label class="lbl">Code-barres</label>
   <div class="row"><input class="g" id="code" inputmode="numeric" placeholder="ou saisissez le numéro"><button class="btn sec" id="btnOff" style="width:auto">Chercher</button></div>
@@ -219,7 +251,8 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
   <label class="lbl">Date * (JJ/MM/AAAA, JJ/MM ou MM/AA)</label>
   <input id="date" class="dateIn" inputmode="numeric" placeholder="JJ/MM/AAAA" maxlength="10" autocomplete="off">
   <div class="hint" id="dateHint" style="margin-top:6px;min-height:18px"></div>
-  <button class="btn sec" id="btnOcr" style="margin-top:10px"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Lire la date avec l’appareil photo</button>
+  <button class="btn sec" id="btnOcr" style="margin-top:10px"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Lire la date en direct (caméra, sans photo)</button>
+  <button class="btn out" id="btnOcrPhoto" style="margin-top:8px">📷 Lire depuis une photo (avec cadrage)</button>
   <div id="ocrMsg" class="msg" style="display:none"></div>
   <label class="lbl">Nombre de paquets (ou de produits)</label>
   <div class="qrow"><span class="hint" style="margin:0">Combien en ajoutez-vous ?</span><div class="step"><button id="qMinus">−</button><b id="qVal">1</b><button id="qPlus">+</button></div></div>
@@ -293,7 +326,7 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
   <p class="hint" style="margin:0 0 10px">Définitions des mots utilisés dans l’application : DLC, DDM, catégorie, lot, produit ouvert…</p>
   <button class="btn sec" data-help>Ouvrir l’aide</button>
  </div>
- <p class="hint" style="text-align:center">Gestion des stocks alimentaires · version 4.3</p>
+ <p class="hint" style="text-align:center">Gestion des stocks alimentaires · version 4.4</p>
 </section>
 </main>
 
@@ -307,7 +340,7 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
 
 <!-- Fiche produit (page complète) -->
 <div id="sheet">
- <div class="dhead"><b>Fiche produit</b><button class="xbtn" id="sClose" aria-label="Fermer">✕</button></div>
+ <div class="dhead"><button class="xbtn" id="sClose" aria-label="Fermer">✕</button><b>Fiche produit</b></div>
  <div class="dbody">
   <div class="dhero"><div id="sThumb" class="thumb">📦</div><div class="g" style="min-width:0"><div class="pn" id="sTitle" style="font-size:18px"></div><div class="pm" id="sMeta" style="white-space:normal"></div><span id="sPill" class="pill"></span><div class="pm" id="sCode" style="margin:6px 0 0"></div></div></div>
   <div class="card" id="openCard"></div>
@@ -327,7 +360,7 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
   </div>
   <button class="btn" id="sSave">Enregistrer les modifications</button>
   <div class="row" style="margin-top:10px"><button class="btn out g" id="sOne">Retirer 1</button><button class="btn out g" id="sDel" style="color:var(--bad)">Supprimer</button></div>
-  <p class="hint" style="text-align:center;margin-top:14px">Pour quitter sans rien modifier, touchez ✕ en haut à droite.</p>
+  <p class="hint" style="text-align:center;margin-top:14px">Pour quitter sans rien modifier, touchez ✕ en haut à gauche.</p>
  </div>
 </div>
 
@@ -360,12 +393,21 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
   <dt>⏳ Bientôt périmé</dt><dd>Produit dont la date arrive dans moins de X jours. X se règle dans les réglages (7 jours par défaut).</dd>
   <dt>⛔ Périmé</dt><dd>Produit dont la date est dépassée.</dd>
   <dt>📂 Produit ouvert</dt><dd>Sur la fiche, « Marquer comme ouvert » calcule une date estimée de consommation (par exemple 3 jours pour un yaourt), sans dépasser la date de l’emballage. C’est une estimation : fiez-vous toujours à l’emballage.</dd>
+  <dt>⚡ Scan rapide et lecture en direct</dt><dd>« Scan rapide » lit d’abord le code-barres, puis ouvre la caméra en direct : visez la date dans le cadre vert, sans prendre de photo. Elle est reconnue automatiquement, avec tous les formats (JJ/MM/AAAA, JJ/MM, MM/AA…). Si la lecture échoue, utilisez « Lire depuis une photo » ou tapez la date.</dd>
   <dt>🔔 Rappels</dt><dd>Alertes envoyées avant la date (par exemple 7 jours avant, 1 jour avant et le jour même). Vous choisissez leur nombre et leurs délais dans les réglages.</dd>
   <dt>➕ Ajouter / ➖ Sortie</dt><dd>Ajouter : enregistrer un produit (scan ou saisie). Sortie : retirer une unité en scannant à nouveau son code-barres.</dd>
   <dt>☁️ Synchronisation Drive</dt><dd>Copie automatique de vos données sur votre Google Drive, pour les retrouver sur un autre téléphone.</dd>
  </dl>
  <button class="btn" style="margin-top:16px" onclick="document.getElementById('helpDlg').close()">Fermer</button>
 </dialog>
+
+<div id="live">
+ <video id="liveVid" playsinline muted autoplay></video>
+ <div id="liveBox"><div id="liveGuide"></div></div>
+ <div class="ltop"><button class="xbtn" id="liveX" aria-label="Fermer">✕</button><div class="ltxt" id="liveTitle">Placez la date dans le cadre vert</div><button class="xbtn" id="liveTorch" aria-label="Lampe" style="display:none">💡</button></div>
+ <div class="lbot"><button class="chipc" id="liveCand" style="display:none"></button><div class="lraw" id="liveRaw"></div>
+  <div class="row"><button class="btn out g" id="livePhoto">📷 Photo à la place</button><button class="btn out g" id="liveManual">⌨️ Saisir</button></div></div>
+</div>
 
 <!-- Cadrage de la date -->
 <div id="crop">
@@ -380,7 +422,7 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-ar
 const $=id=>document.getElementById(id);
 const P=(window.Capacitor&&window.Capacitor.Plugins)||{};
 const p2=n=>String(n).padStart(2,'0');
-const DEF={items:[],days:[30,15,7,3,1,0],hour:'09:00',soon:7,backup:'local',lastBackup:0,alerted:{},known:{},log:[],updated:0,driveUrl:'',driveKey:'',autoSync:true,lastSync:0,
+const DEF={items:[],days:[30,15,7,3,1,0],hour:'09:00',soon:7,backup:'local',lastBackup:0,alerted:{},known:{},log:[],autoAdd:false,updated:0,driveUrl:'',driveKey:'',autoSync:true,lastSync:0,
  cats:[{id:'frais',e:'🥗',n:'Frais'},{id:'yaourts',e:'🥛',n:'Yaourts & laitages'},{id:'fromages',e:'🧀',n:'Fromages'},{id:'viandes',e:'🥩',n:'Viandes & poissons'},{id:'traiteur',e:'🍖',n:'Charcuterie & traiteur'},{id:'fruits',e:'🍎',n:'Fruits & légumes'},{id:'surgeles',e:'🧊',n:'Surgelés'},{id:'boissons',e:'🧃',n:'Boissons'},{id:'biscuits',e:'🍪',n:'Biscuits & gâteaux'},{id:'sucre',e:'🍫',n:'Chocolats & confiseries'},{id:'petitdej',e:'🥣',n:'Petit-déjeuner'},{id:'epicerie',e:'🥫',n:'Épicerie'},{id:'autre',e:'📦',n:'Autre'}],
  locs:[{id:'frigo',e:'❄️',n:'Frigo'},{id:'congel',e:'🧊',n:'Congélateur'},{id:'garde',e:'📦',n:'Garde-manger'}]};
 let S=JSON.parse(JSON.stringify(DEF)),lf='all',sf='all',img='',imgBig='',cf='all',curType='DLC',curLoc='frigo',qty=1,pp=1,sheetId=null;
@@ -483,61 +525,81 @@ function go(n){document.querySelectorAll('.screen').forEach(s=>s.classList.toggl
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('.tab');if(b)go(b.dataset.go)};
 
 // ---------- Liste ----------
+function filtered(skip){
+ const q=$('q').value.trim().toLowerCase();let items=S.items;
+ if(skip!=='loc'&&lf!=='all')items=items.filter(i=>i.loc===lf);
+ if(skip!=='cat'&&cf!=='all')items=items.filter(i=>(i.cat||'autre')===cf);
+ if(skip!=='sf'){if(sf==='bad')items=items.filter(isBad);else if(sf==='soon')items=items.filter(isSoon)}
+ if(q)items=items.filter(i=>(i.name+' '+(i.brand||'')+' '+(i.barcode||'')+' '+locOf(i.loc).n+' '+catOf(i.cat).n).toLowerCase().includes(q));
+ return items}
 function visible(){
- const q=$('q').value.trim().toLowerCase();let items=S.items.filter(i=>lf==='all'||i.loc===lf);
- if(cf!=='all')items=items.filter(i=>(i.cat||'autre')===cf);
- if(sf==='bad')items=items.filter(isBad);else if(sf==='soon')items=items.filter(isSoon);
- if(q)items=items.filter(i=>(i.name+' '+(i.brand||'')+' '+(i.barcode||'')+' '+locOf(i.loc).n).toLowerCase().includes(q));
- const so=$('sort').value;
+ const items=[...filtered()],so=$('sort').value;
  if(so==='cat'){const ix=id=>{const k=S.cats.findIndex(c=>c.id===(id||'autre'));return k<0?999:k};items.sort((a,b)=>ix(a.cat)-ix(b.cat)||byDate(a,b))}else if(so==='name')items.sort((a,b)=>a.name.localeCompare(b.name,'fr'));else if(so==='new')items.sort((a,b)=>(b.added||0)-(a.added||0));else items.sort(byDate);
  return items}
-function cardHtml(it){const [c,t]=status(it),L=locOf(it.loc),C=catOf(it.cat),big=it.imgBig||it.img;
+function resetFilters(doRender){lf='all';cf='all';sf='all';$('q').value='';if(doRender!==false)render()}
+$('fbar').onclick=e=>{const b=e.target.closest('[data-fx]');if(!b)return;const k=b.dataset.fx;
+ if(k==='all')resetFilters(false);else if(k==='cat')cf='all';else if(k==='loc')lf='all';else if(k==='sf')sf='all';else if(k==='q')$('q').value='';render()};
+function cardHtml(it,hot){const [c,t]=status(it),L=locOf(it.loc),C=catOf(it.cat),big=it.imgBig||it.img;
  const im=it.img?`<img class="thumb" data-zoom="${esc(big)}" src="${esc(it.img)}" alt="" onerror="this.outerHTML='<div class=thumb>${L.e}</div>'">`:`<div class="thumb">${L.e}</div>`;
  const op=it.openedAt?`<div class="op">📂 Ouvert · à consommer avant le ${fmt(effDate(it))}</div>`:'';
- return `<div class="swipe"><div class="swbg"><span>🗑️ Supprimer</span><span>Supprimer 🗑️</span></div><div class="prod ${c}" data-open="${it.id}">${im}<div class="pi"><div class="pn">${esc(it.name)}</div>
+ return `<div class="swipe"><div class="swbg"><span>🗑️ Supprimer</span><span>Supprimer 🗑️</span></div><div class="prod ${c}${daysLeft(effDate(it))<0?' cmp':''}${hot?' hot':''}" data-open="${it.id}">${im}<div class="pi"><div class="pn">${esc(it.name)}</div>
  <div class="pm">${esc(it.brand||'—')} · ${L.e} ${esc(L.n)}</div><div style="margin:0 0 6px"><span class="cc" style="--h:${catHue(it.cat||'autre')}">${C.e} ${esc(C.n)}</span></div>
  ${it.perPack>1?`<div class="pk">${packText(it)}</div>`:''}<span class="pill ${c}">${it.type} ${dtxt(it)} · ${t}</span>${op}</div>
  <div class="pq"><div class="step"><button data-q="-1" data-id="${it.id}">−</button><b>${it.qty}</b><button data-q="1" data-id="${it.id}">+</button></div>${it.perPack>1?'<div class="pu">unités</div>':''}</div></div></div>`}
+let newOpen=false;
 function renderHome(){
  const nb=U(S.items.filter(isBad)),ns=U(S.items.filter(isSoon)),tot=U(S.items);
  $('kBad').textContent=nb;$('kSoon').textContent=ns;$('kAll').textContent=tot;
  $('hsub').textContent=tot?tot+' produit'+(tot>1?'s':'')+' en stock · '+(nb+ns?'⚠️ '+(nb+ns)+' à surveiller':'rien à surveiller ✅'):'Commencez par ajouter un produit';
+ const soon=S.items.filter(isSoon).sort(byDate),bad=S.items.filter(isBad).sort(byDate);
+ $('homeSoon').innerHTML=soon.length?soon.slice(0,6).map(x=>cardHtml(x,true)).join(''):'<div class="empty" style="padding:16px">✅ Aucun produit bientôt périmé.</div>';
+ $('homeBad').innerHTML=bad.length?bad.slice(0,8).map(x=>cardHtml(x)).join(''):'<div class="empty" style="padding:16px">✅ Aucun produit périmé.</div>';
+ $('moreSoon').style.visibility=soon.length>6?'visible':'hidden';$('moreBad').style.visibility=bad.length>8?'visible':'hidden';
  const nw=[...S.items].sort((a,b)=>(b.added||0)-(a.added||0)).slice(0,5);
- $('homeNew').innerHTML=nw.length?nw.map(cardHtml).join(''):'<div class="empty"><div>🛒</div>Aucun produit pour le moment.<br>Touchez « Ajouter » pour commencer.</div>';
- const pr=[...S.items].sort(byDate).filter(i=>daysLeft(effDate(i))<=S.soon).slice(0,3);
- $('homeSoon').innerHTML=pr.length?pr.map(cardHtml).join(''):'<div class="empty" style="padding:22px">✅ Rien d’urgent pour le moment.</div>';
+ $('homeNew').innerHTML=nw.length?nw.map(x=>cardHtml(x)).join(''):'<div class="empty"><div>🛒</div>Aucun produit pour le moment.</div>';
+ $('homeNew').style.display=newOpen?'block':'none';$('toggleNew').textContent=newOpen?'Masquer ▴':'Afficher ▾';
  const need=S.backup==='both'&&!(S.driveUrl&&S.driveKey);$('banner').style.display=need?'block':'none';$('banner').textContent='☁️ Configurez la synchronisation Google Drive (touchez ici)';
 }
 function render(){
- $('catTiles').innerHTML=[{id:'all',e:'🗂️',n:'Tous'},...S.cats].map(c=>{const n=c.id==='all'?U(S.items):U(S.items.filter(i=>(i.cat||'autre')===c.id));
+ if(cf!=='all'&&!S.cats.some(c=>c.id===cf))cf='all';if(lf!=='all'&&!S.locs.some(l=>l.id===lf))lf='all';
+ const bc=filtered('cat'),bl=filtered('loc'),bs=filtered('sf');
+ $('catTiles').innerHTML=[{id:'all',e:'🗂️',n:'Tous'},...S.cats].map(c=>{const n=c.id==='all'?U(bc):U(bc.filter(i=>(i.cat||'autre')===c.id));
   return `<button class="ctile ${cf===c.id?'on':''}" style="--h:${c.id==='all'?160:catHue(c.id)}" data-ct="${esc(c.id)}"><span class="ce">${c.e}</span><span class="cl">${esc(c.n)}</span><span class="cn">${n}</span></button>`}).join('');
- $('chips').innerHTML=[{id:'all',e:'🗂️',n:'Tous les lieux'},...S.locs].map(l=>{const c=l.id==='all'?U(S.items):U(S.items.filter(i=>i.loc===l.id));
+ $('chips').innerHTML=[{id:'all',e:'🗂️',n:'Tous les lieux'},...S.locs].map(l=>{const c=l.id==='all'?U(bl):U(bl.filter(i=>i.loc===l.id));
   return `<button class="chip ${lf===l.id?'on':''}" data-f="${esc(l.id)}">${l.e} ${esc(l.n)} · ${c}</button>`}).join('');
- const nb=U(S.items.filter(isBad)),ns=U(S.items.filter(isSoon));
- $('sBad').textContent=nb;$('sSoon').textContent=ns;$('sAll').textContent=U(S.items);
+ $('sBad').textContent=U(bs.filter(isBad));$('sSoon').textContent=U(bs.filter(isSoon));$('sAll').textContent=U(bs);
  document.querySelectorAll('#seg .stat').forEach(b=>b.classList.toggle('on',b.dataset.s===sf));
  $('subt').textContent=U(S.items)+' produit'+(U(S.items)>1?'s':'')+' en stock';
+ const fp=[];if(cf!=='all'){const C=catOf(cf);fp.push(['cat',C.e+' '+C.n])}
+ if(lf!=='all')fp.push(['loc','📍 '+locOf(lf).n]);if(sf!=='all')fp.push(['sf',sf==='bad'?'⛔ Périmés':'⏳ Bientôt périmé']);
+ const qv=$('q').value.trim();if(qv)fp.push(['q','🔎 « '+qv+' »']);
+ $('fbar').innerHTML=fp.length?fp.map(([k,t])=>`<button class="fpill" data-fx="${k}">${esc(t)} ✕</button>`).join('')+'<button class="freset" data-fx="all">Tout réinitialiser</button>':'';
  const items=visible();
  $('count').textContent=U(items)+' produit'+(U(items)>1?'s':'');
  let html='',last=null;const grouped=$('sort').value==='cat';
  items.forEach(it=>{const ci=it.cat||'autre';if(grouped&&ci!==last){last=ci;const C=catOf(ci);html+=`<div class="ghead">${C.e} ${esc(C.n)} · ${items.filter(x=>(x.cat||'autre')===ci).length}</div>`}html+=cardHtml(it)});
- $('list').innerHTML=items.length?html:`<div class="empty"><div>🥗</div>Aucun produit ne correspond.</div>`;
+ $('list').innerHTML=items.length?html:(fp.length?`<div class="empty"><div>🔎</div>Aucun produit avec ces filtres.<br><button class="btn sec" data-fx="all" style="margin-top:12px;width:auto">Réinitialiser les filtres</button></div>`:`<div class="empty"><div>🥗</div>Aucun produit pour le moment.</div>`);
  renderHome();
 }
 $('q').addEventListener('input',render);$('sort').onchange=render;
 $('catTiles').onclick=e=>{const b=e.target.closest('[data-ct]');if(b){cf=(cf===b.dataset.ct&&cf!=='all')?'all':b.dataset.ct;render()}};
 $('kpis').onclick=e=>{const k=e.target.closest('[data-kpi]');if(k){sf=k.dataset.kpi;lf='all';cf='all';$('q').value='';go('stock')}};
 $('qaIn').onclick=()=>{go('in');setTimeout(()=>$('btnScan').click(),150)};
+$('moreSoon').onclick=()=>{resetFilters(false);sf='soon';go('stock')};
+$('moreBad').onclick=()=>{resetFilters(false);sf='bad';go('stock')};
+$('toggleNew').onclick=()=>{newOpen=!newOpen;renderHome()};
+$('qaLast').onclick=()=>{const l=[...S.items].sort((a,b)=>(b.added||0)-(a.added||0))[0];if(!l){toast('Aucun produit ajouté pour le moment');return}openSheet(l.id)};
 $('qaOut').onclick=()=>{go('out');setTimeout(()=>$('btnScanOut').click(),150)};
 document.addEventListener('click',e=>{if(e.target.closest('[data-help],#helpBtn')){$('helpDlg').showModal();return}const g=e.target.closest('[data-go]');if(g&&!g.classList.contains('tab'))go(g.dataset.go)});
 $('seg').onclick=e=>{const b=e.target.closest('.stat');if(b){sf=(sf===b.dataset.s&&sf!=='all')?'all':b.dataset.s;render()}};
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(b){lf=b.dataset.f;render()}};
 const listClick=async e=>{
+ const fx=e.target.closest('[data-fx]');if(fx){resetFilters();return}
  const q=e.target.closest('[data-q]');
  if(q){const it=S.items.find(i=>i.id===q.dataset.id);if(!it)return;if(+q.dataset.q<0){await removeOne(it.id,true)}else{it.qty++;await save();render()}return}
  const z=e.target.closest('[data-zoom]');if(z&&!swiped){openLb(z.dataset.zoom);return}
  const o=e.target.closest('[data-open]');if(o&&!swiped)openSheet(o.dataset.open)};
-['list','homeNew','homeSoon'].forEach(id=>{$(id).onclick=listClick});
+['list','homeNew','homeSoon','homeBad'].forEach(id=>{$(id).onclick=listClick});
 // Suppression par balayage (gauche→droite ou droite→gauche)
 let swiped=false;
 async function deleteLot(id){const it=S.items.find(i=>i.id===id);if(!it)return;S.items=S.items.filter(i=>i!==it);await save();render();
@@ -552,7 +614,7 @@ const attachSwipe=L=>{let st=null;
    if(Math.abs(st.dx)>w*.38){c.style.transform='translateX('+(st.dx>0?w:-w)+'px)';const id=c.dataset.open;setTimeout(()=>deleteLot(id),180)}else c.style.transform=''}
   st=null};
  L.addEventListener('pointerup',end);L.addEventListener('pointercancel',end)};
-['list','homeNew','homeSoon'].forEach(id=>attachSwipe($(id)));
+['list','homeNew','homeSoon','homeBad'].forEach(id=>attachSwipe($(id)));
 // Visionneuse de photo : agrandissement automatique puis retour
 function openLb(src){if(!src)return;const i=$('lbImg');i.src=src;$('lb').showModal();requestAnimationFrame(()=>requestAnimationFrame(()=>$('lb').classList.add('on')))}
 const closeLb=()=>{$('lb').classList.remove('on');setTimeout(()=>{if($('lb').open)$('lb').close()},220)};
@@ -636,7 +698,7 @@ $('btnAdd').onclick=async()=>{
  const merged=addLot({name,brand:$('brand').value.trim(),loc:curLoc,type:curType,date,img,imgBig,cat:$('cat').value,barcode:code,perPack:pp,dp:pf.dp},qty*pp);
  if(code)S.known[code]={name,brand:$('brand').value.trim(),img,imgBig,type:curType,loc:curLoc,cat:$('cat').value,perPack:pp};
  ['code','name','brand','date'].forEach(i=>$(i).value='');img='';imgBig='';$('cat').value='autre';syncCatPick();setThumb();$('dateHint').textContent='';setPP(1);setQty(1);$('ppHint').textContent='1 = produit seul · ex. 4 pour un pack de 4 yaourts';$('inStock').style.display='none';ocrMsg('');setType('DLC','');
- await save();render();toast((merged?'Quantité ajoutée au produit existant (même date) ✔':'Ajouté au stock ✔')+(pf.note?' · date retenue : '+fmt(date)+' ('+pf.note+')':''));await catchUp();
+ resetFilters(false);await save();render();toast((merged?'Quantité ajoutée au produit existant (même date) ✔':'Ajouté au stock ✔')+(pf.note?' · date retenue : '+fmt(date)+' ('+pf.note+')':''));await catchUp();
 };
 
 // ---------- Sortie ----------
@@ -773,13 +835,74 @@ async function runOcr(){
   if(res.type){setType(res.type,'Type lu sur l’emballage : '+res.type)}
   const rf=parseFlex(res.field);ocrMsg('✅ Date lue : '+res.field+(rf&&rf.note?' → '+fmt(rf.iso)+' ('+rf.note+')':'')+(res.type?' · '+res.type:'')+'. Vérifiez qu’elle est correcte.','ok');
  }catch(err){ocrMsg('❌ Lecture impossible : '+((err&&err.message)||err)+'. Tapez la date à la main.','bad')}}
-$('btnOcr').onclick=async()=>{
+$('btnOcrPhoto').onclick=async()=>{
  ocrMsg('');const C=P.Camera;
  if(!C){ocrMsg('La photo fonctionne dans l’appli Android.','bad');return}
  try{const ph=await C.getPhoto({source:'CAMERA',resultType:'dataUrl',quality:90,correctOrientation:true});openCrop(ph.dataUrl)}
  catch(e){ocrMsg('Photo annulée ou caméra non autorisée.','bad')}};
 $('cropOk').onclick=runOcr;$('cropX').onclick=()=>{$('crop').style.display='none'};
 window.addEventListener('resize',()=>{if(cropImg&&$('crop').style.display==='flex')drawCrop()});
+
+// ---------- Lecture de la date en direct (caméra, sans prendre de photo) ----------
+let liveStream=null,liveOn=false,liveBusy=false,liveTick=0,liveVotes={},liveBest=null,liveDone=null,liveTorchOn=false,liveT0=0;
+function liveFrame(){const v=$('liveVid');if(!v.videoWidth)return null;
+ const bx=$('liveBox').getBoundingClientRect(),g=$('liveGuide').getBoundingClientRect(),W=bx.width||innerWidth,H=bx.height||innerHeight;
+ const sc=Math.max(W/v.videoWidth,H/v.videoHeight),ox=(W-v.videoWidth*sc)/2,oy=(H-v.videoHeight*sc)/2;
+ let sx=(g.left-bx.left-ox)/sc,sy=(g.top-bx.top-oy)/sc,sw=g.width/sc,sh=g.height/sc;
+ sx=Math.max(0,sx);sy=Math.max(0,sy);sw=Math.min(v.videoWidth-sx,sw);sh=Math.min(v.videoHeight-sy,sh);
+ if(sw<20||sh<20)return null;
+ const k=Math.min(2,1400/sw),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+ c.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);return c}
+let liveTextSource=async()=>{const c=liveFrame();if(!c)return '';return mlText(variant(c,['plain','contrast','inv'][liveTick++%3]))};
+function liveHandleText(txt){
+ const t=String(txt||'').replace(/\s+/g,' ').trim();$('liveRaw').textContent=t?'Lu : '+t.slice(0,70):'';
+ if(Date.now()-liveT0>40000)$('liveTitle').textContent='Rapprochez-vous, évitez les reflets (💡 lampe)';
+ const r=readDate(txt);if(!r)return false;
+ const key=r.date+'|'+r.dp;liveVotes[key]=(liveVotes[key]||0)+1;liveBest=r;
+ const rf=parseFlex(r.field);$('liveCand').style.display='block';
+ $('liveCand').textContent='✔ '+r.field+(rf&&rf.note?' → '+fmt(rf.iso)+' ('+rf.note+')':'')+(r.type?' · '+r.type:'')+' — touchez pour valider';
+ if(liveVotes[key]>=2){liveAccept();return true}
+ return false}
+function liveAccept(){const r=liveBest;if(!r)return;const done=liveDone;stopLive();
+ $('date').value=r.field;$('date').dispatchEvent(new Event('input'));
+ if(r.type)setType(r.type,'Type lu sur l’emballage : '+r.type);
+ const rf=parseFlex(r.field);ocrMsg('✅ Date lue en direct : '+r.field+(rf&&rf.note?' → '+fmt(rf.iso)+' ('+rf.note+')':'')+(r.type?' · '+r.type:'')+'. Vérifiez qu’elle est correcte.','ok');
+ if(navigator.vibrate)navigator.vibrate(80);
+ if(done)done(r)}
+async function startLive(done){
+ if(!P.CapacitorPluginMlKitTextRecognition){ocrMsg('La lecture en direct fonctionne dans l’appli Android.','warn');return false}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ocrMsg('Caméra en direct indisponible : utilisez « Lire depuis une photo ».','warn');return false}
+ try{liveStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+ catch(e){ocrMsg('Caméra non autorisée ou indisponible ('+((e&&e.name)||'erreur')+'). Autorisez la caméra dans les paramètres Android, ou utilisez « Lire depuis une photo ».','warn');return false}
+ const v=$('liveVid');v.srcObject=liveStream;try{await v.play()}catch(e){}
+ const tr=liveStream.getVideoTracks()[0];
+ try{await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+ let torch=false;try{torch=!!(tr.getCapabilities&&tr.getCapabilities().torch)}catch(e){}
+ $('liveTorch').style.display=torch?'inline-block':'none';liveTorchOn=false;
+ liveVotes={};liveBest=null;liveDone=done||null;liveOn=true;liveT0=Date.now();
+ $('liveCand').style.display='none';$('liveRaw').textContent='';$('liveTitle').textContent='Placez la date dans le cadre vert';$('live').style.display='flex';
+ liveLoop();return true}
+async function liveLoop(){
+ while(liveOn){
+  if(!liveBusy){liveBusy=true;try{const txt=await liveTextSource();if(liveOn)liveHandleText(txt)}catch(e){}liveBusy=false}
+  await new Promise(r=>setTimeout(r,200))}}
+function stopLive(){liveOn=false;try{if(liveStream)liveStream.getTracks().forEach(t=>t.stop())}catch(e){}liveStream=null;$('liveVid').srcObject=null;$('live').style.display='none'}
+$('liveCand').onclick=liveAccept;$('liveX').onclick=stopLive;
+$('liveManual').onclick=()=>{stopLive();$('date').focus()};
+$('livePhoto').onclick=()=>{stopLive();$('btnOcrPhoto').click()};
+$('liveTorch').onclick=async()=>{const tr=liveStream&&liveStream.getVideoTracks()[0];if(!tr)return;liveTorchOn=!liveTorchOn;try{await tr.applyConstraints({advanced:[{torch:liveTorchOn}]})}catch(e){toast('Lampe indisponible')}};
+$('btnOcr').onclick=()=>{ocrMsg('');startLive()};
+// Scan rapide : code-barres, puis date en direct
+let autoT=null;
+$('autoAdd').onchange=async()=>{S.autoAdd=$('autoAdd').checked;await persist(true)};
+$('btnQuick').onclick=async()=>{
+ const c=await scanBarcode();if(!c)return;await lookup(c);toast('Produit reconnu : visez maintenant la date');
+ const ok=await startLive(r=>{
+  if(S.autoAdd&&$('name').value.trim()){let off=false;clearTimeout(autoT);
+   toast('Date lue : '+r.field+' · ajout dans 3 s','Annuler',()=>{off=true;clearTimeout(autoT)});
+   autoT=setTimeout(()=>{if(!off)$('btnAdd').click()},3000)}
+  else{if($('btnAdd').scrollIntoView)$('btnAdd').scrollIntoView({behavior:'smooth',block:'center'});toast('Date lue ✔ : touchez « Ajouter au stock »')}});
+ if(!ok)toast('Saisissez la date ou utilisez la photo')};
 
 // ---------- Rappels programmés ----------
 async function resched(){
@@ -937,7 +1060,7 @@ $('fileIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
  try{const j=JSON.parse(await f.text());if(!Array.isArray(j.items))throw 0;S=Object.assign(S,j);await save();fillLocChips();dayUI();locUI();render();toast('Restauré ✔')}catch(_){toast('Fichier de sauvegarde invalide')}};
 
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden){render();await catchUp()}});
-(async()=>{await load();fillLocChips();render();setType('DLC','');
+(async()=>{await load();$('autoAdd').checked=!!S.autoAdd;fillLocChips();render();setType('DLC','');
  if(P.LocalNotifications){try{const r=await P.LocalNotifications.checkPermissions();if(r.display==='prompt'||r.display==='prompt-with-rationale')await P.LocalNotifications.requestPermissions()}catch(e){}}
  await resched();await catchUp();await syncNow(false)})();
 </script>
